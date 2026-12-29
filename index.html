@@ -91,6 +91,7 @@ td:last-child{padding:6px 12px 6px 0}
 .say{width:44px;height:44px;border:0;border-radius:50%;background:var(--tint);display:grid;place-items:center;color:var(--blue);transition:background .15s,color .15s}
 .on .say{background:var(--coral);color:var(--bg)}
 .say::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z' fill='%23000'/%3E%3Cpath d='M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12'/%3E%3C/svg%3E") center/22px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z' fill='%23000'/%3E%3Cpath d='M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12'/%3E%3C/svg%3E") center/22px no-repeat}
+#up{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(77px + var(--sb));max-width:568px;margin:auto;height:52px;border:0;border-radius:26px;background:#ff7a66;color:#3a0d06;font-weight:700;font-size:17px;box-shadow:0 6px 20px #0003}
 #off{max-width:600px;margin:auto;padding:16px;color:var(--soft)}
 #load,#more{margin:0;padding:16px;color:var(--soft)}
 #msg{margin:12px 16px 0;padding:12px 16px;border-radius:14px;background:var(--on)}
@@ -114,6 +115,7 @@ td:last-child{padding:6px 12px 6px 0}
 <div id="none" hidden><b>ไม่พบคำนี้</b><p>ลองพิมพ์ให้สั้นลง เช่น “ไหน” “รอ” หรือ “ราคา”</p></div>
 </main>
 <p id="off" role="status"></p>
+<div role="status"><button id="up" hidden>มีเวอร์ชันใหม่ แตะเพื่ออัปเดต</button></div>
 <nav class="dock" aria-label="เลือกสิ่งที่จะดู"><div>
 <button id="mP" aria-pressed="true"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 012 2v9a2 2 0 01-2 2h-7l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2zM8 9h8M8 12.500h5"/></svg></span>ประโยค 1,000</button>
 <button id="mW" aria-pressed="false"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg></span>คำศัพท์ 5,000</button>
@@ -244,7 +246,21 @@ const restore=()=>{
 hot?.ready?.(d=>{if(d&&(d.q||d.c>0||d.m==="W")){back=d;restore()}});
 const load=(m,id)=>{store[m]=parse(JSON.parse($(id).textContent));if(m===mode)show()};
 load("P","dP");load("W","dW");
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{$("off").textContent="พร้อมใช้แบบไม่มีเน็ตแล้ว"}).catch(()=>{});
+// แถบบอกเวอร์ชันใหม่: ไฟล์ใหม่โหลดรอไว้ก่อน แล้วสลับเมื่อผู้ใช้แตะ
+if("serviceWorker" in navigator){
+  const sw=navigator.serviceWorker,up=$("up");let reg=null,tapped=false,done=false;
+  const offer=()=>{if(reg?.waiting&&sw.controller)up.hidden=false};
+  const again=()=>{if(!done){done=true;location.reload()}};
+  sw.addEventListener("controllerchange",()=>{if(tapped)again()});
+  sw.register("sw.js",{updateViaCache:"none"}).then(r=>{
+    reg=r;offer();
+    r.addEventListener("updatefound",()=>{const w=r.installing;w?.addEventListener("statechange",()=>{if(w.state==="installed")offer()})});
+    const look=()=>{if(document.visibilityState==="visible"&&navigator.onLine)r.update().catch(()=>{})};
+    document.addEventListener("visibilitychange",look);addEventListener("online",look);
+    return sw.ready;
+  }).then(()=>{$("off").textContent="พร้อมใช้แบบไม่มีเน็ตแล้ว"}).catch(()=>{});
+  up.onclick=()=>{tapped=true;up.disabled=true;up.textContent="กำลังอัปเดต";reg?.waiting?.postMessage("go");setTimeout(again,4000)};
+}
 }
 </script>
 </body>

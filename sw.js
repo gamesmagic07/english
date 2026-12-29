@@ -1,6 +1,7 @@
 // เก็บแอปไว้ในเครื่องเพื่อเปิดแบบไม่มีเน็ต
-const CACHE="english-6605f9bbf2",FILES=["./","index.html","manifest.json","icon.png"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
+const CACHE="english-0489142911",FILES=["./","index.html","manifest.json","icon.png"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:"reload"}))))));
+self.addEventListener("message",e=>{if(e.data==="go")self.skipWaiting()});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("english-")&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
   if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
